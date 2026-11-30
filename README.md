@@ -1,18 +1,27 @@
-# NekoBox for Android
+# NekoBox for Android (Dynamic Core)
 
 [![API](https://img.shields.io/badge/API-21%2B-brightgreen.svg?style=flat)](https://android-arsenal.com/api?level=21)
-[![Releases](https://img.shields.io/github/v/release/MatsuriDayo/NekoBoxForAndroid)](https://github.com/MatsuriDayo/NekoBoxForAndroid/releases)
+[![Releases](https://img.shields.io/github/v/release/yueziji/NekoBoxForAndroid?include_prereleases)](https://github.com/yueziji/NekoBoxForAndroid/releases)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-orange.svg)](https://www.gnu.org/licenses/gpl-3.0)
 
 sing-box / universal proxy toolchain for Android.
 
 一款使用 sing-box 的 Android 通用代理软件.
 
+## NekoBox Dynamic（动态内核版）
+
+本分支（`feature/dynamic-core`）基于 [MatsuriDayo/NekoBoxForAndroid](https://github.com/MatsuriDayo/NekoBoxForAndroid) 提供 **NekoBox Dynamic**，支持**独立更新与回退 sing-box 内核**，无需重装 App。
+
+- **自动跟进**：通过 GitHub Actions 每日检测官方 sing-box 稳定版并自动构建发布签名内核包（`dynamic-core-*`）。
+- **安装**：前往 [Releases](https://github.com/yueziji/NekoBoxForAndroid/releases) 下载安装 `NekoBox-Dynamic-arm64-v8a.apk`（独立包名，可与原版并存）。
+- **内核更新 / 回退**：在「关于 → 内核更新与回退」中，断开代理后即可在线更新、导入本地内核包或恢复内置内核。
+- **实现说明**：详见 [`DYNAMIC_CORE.md`](./DYNAMIC_CORE.md)。
+
 ## 下载 / Downloads
 
-[![GitHub All Releases](https://img.shields.io/github/downloads/Matsuridayo/NekoBoxForAndroid/total?label=downloads-total&logo=github&style=flat-square)](https://github.com/Matsuridayo/NekoBoxForAndroid/releases)
+[![GitHub All Releases](https://img.shields.io/github/downloads/yueziji/NekoBoxForAndroid/total?label=downloads-total&logo=github&style=flat-square)](https://github.com/yueziji/NekoBoxForAndroid/releases)
 
-[GitHub Releases 下载](https://github.com/Matsuridayo/NekoBoxForAndroid/releases)
+[GitHub Releases 下载](https://github.com/yueziji/NekoBoxForAndroid/releases)
 
 **Google Play 版本自 2024 年 5 月起已被第三方控制，为非开源版本，请不要下载。**
 

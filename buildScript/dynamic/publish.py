@@ -41,19 +41,12 @@ def main():
     checksums.write_text(''.join(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n' for p in assets))
     assets.append(checksums)
     notes = output / 'release-notes.md'
-    notes.write_text(f'''自动跟进官方 sing-box **{args.version}**，包含 NekoBox 兼容补丁。
+    notes.write_text(f'''自动构建自官方 sing-box **{args.version}**（含 NekoBox 兼容补丁），仅更新内核，无需重装 App。
 
-在已安装的 NekoBox Dynamic 中打开“关于 → 内核更新与回退”，断开代理后下载更新并重启。
-arm64 手机使用 `nekobox-core-arm64-v8a.zip`；此发布只更新内核，无需重装 App。
+- **在线更新**：在 NekoBox Dynamic 中打开「关于 → 内核更新与回退」，断开代理后下载更新并重启。
+- **离线导入**：arm64 设备下载 `nekobox-core-arm64-v8a.zip`，在同页面导入并重启。
 
-发布前已通过：固定 Java 绑定指纹校验、Go / Android 单元测试、旧 APK 导入和加载候选内核、
-CI 模拟器中的配置生成器兼容检查、SOCKS 数据转发、切换及回退测试。
-这不代表所有真实节点或 arm64 真机 VPN 已验收；当前 App 仍为预览版。
-
-[验证记录]({args.run_url}) · [构建源码](https://github.com/{REPO}/tree/{args.source})
-
-官方源码：[`v{args.version}`](https://github.com/SagerNet/sing-box/tree/{args.commit})。
-源码提交、绑定指纹和文件校验值随附 `upstream.json` / `SHA256SUMS.txt`。
+源码：sing-box [`v{args.version}`](https://github.com/SagerNet/sing-box/tree/{args.commit}) · [构建源码](https://github.com/{REPO}/tree/{args.source}) · 校验见 `SHA256SUMS.txt` / `upstream.json`
 ''', encoding='utf-8')
     if args.dry_run:
         print('Publication dry run passed; metadata and checksums prepared, no release created')
