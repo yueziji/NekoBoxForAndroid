@@ -22,6 +22,7 @@ class PublishTest(unittest.TestCase):
             with zipfile.ZipFile(self.output / f'nekobox-core-{abi}.zip', 'w') as archive:
                 archive.writestr('core.json', json.dumps(manifest))
                 archive.writestr('libgojni.so', payload)
+        (self.output / 'NekoBox-Dynamic-arm64-v8a.apk').write_bytes(b'synthetic apk payload')
         self.argv = ['publish.py', '--version', '1.14.5', '--commit', 'c' * 40, '--source', 'a' * 40,
                      '--run-url', 'https://github.com/example/example/actions/runs/1', '--directory', str(self.output)]
 
@@ -36,6 +37,7 @@ class PublishTest(unittest.TestCase):
         api.assert_not_called()
         command.assert_not_called()
         self.assertTrue((self.output / 'upstream.json').is_file())
+        self.assertIn('NekoBox-Dynamic-arm64-v8a.apk', (self.output / 'SHA256SUMS.txt').read_text())
 
     @patch('publish.subprocess.run')
     @patch('publish.official_commit', return_value='c' * 40)

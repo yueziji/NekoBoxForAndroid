@@ -32,6 +32,10 @@ def main():
                     or info['binding_sha256'] != contract['binding_sha256']
                     or hashlib.sha256(bundle.read('libgojni.so')).hexdigest() != info['sha256']):
                 raise ValueError('Publication package does not match the tested candidate')
+    apk = output / 'NekoBox-Dynamic-arm64-v8a.apk'
+    if not apk.is_file():
+        raise ValueError('Signed arm64 APK is missing from publication output')
+    assets.append(apk)
     metadata = output / 'upstream.json'
     metadata.write_text(json.dumps(dict(version=args.version, upstream_commit=args.commit,
                                        app_source_commit=args.source, binding_sha256=contract['binding_sha256'],
@@ -41,10 +45,10 @@ def main():
     checksums.write_text(''.join(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n' for p in assets))
     assets.append(checksums)
     notes = output / 'release-notes.md'
-    notes.write_text(f'''自动构建自官方 sing-box **{args.version}**（含 NekoBox 兼容补丁），仅更新内核，无需重装 App。
+    notes.write_text(f'''自动构建自官方 sing-box **{args.version}**（含 NekoBox 兼容补丁）。
 
-- **在线更新**：在 NekoBox Dynamic 中打开「关于 → 内核更新与回退」，断开代理后下载更新并重启。
-- **离线导入**：arm64 设备下载 `nekobox-core-arm64-v8a.zip`，在同页面导入并重启。
+- **首次安装**：arm64 设备下载安装 `NekoBox-Dynamic-arm64-v8a.apk`（独立包名，可与原版并存）。
+- **已安装用户（仅更新内核）**：在「关于 → 内核更新与回退」断开代理后在线更新并重启，或导入 `nekobox-core-arm64-v8a.zip`，无需重装 App。
 
 源码：sing-box [`v{args.version}`](https://github.com/SagerNet/sing-box/tree/{args.commit}) · [构建源码](https://github.com/{REPO}/tree/{args.source}) · 校验见 `SHA256SUMS.txt` / `upstream.json`
 ''', encoding='utf-8')
