@@ -2,6 +2,9 @@ package moe.matsuri.nb4a
 
 import io.nekohasekai.sagernet.database.DataStore
 import moe.matsuri.nb4a.SingBoxOptions.RuleSet
+import moe.matsuri.nb4a.utils.listByLineOrComma
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import java.util.UUID
 
 object SingBoxOptionsUtil {
 
@@ -94,12 +97,33 @@ fun generateRuleSet(ruleSetString: List<String>, ruleSet: MutableList<RuleSet>) 
     }
 }
 
+internal class RouteCriteria(val entries: List<String>, val remoteSets: List<RuleSet>)
+
+internal fun parseRouteCriteria(text: String, interval: String): RouteCriteria {
+    val entries = mutableListOf<String>()
+    val remoteSets = mutableListOf<RuleSet>()
+    for (line in text.lineSequence().map { it.trim() }) {
+        if (!line.startsWith("https://", true) && !line.startsWith("http://", true)) {
+            entries += line.listByLineOrComma()
+            continue
+        }
+        val remote = requireNotNull(line.toHttpUrlOrNull()) { "Invalid remote rule-set URL" }
+        remoteSets += RuleSet().apply {
+            type = "remote"
+            url = remote.toString()
+            tag = "remote-" + UUID.nameUUIDFromBytes(url.toByteArray(Charsets.UTF_8))
+            format = if (remote.encodedPath.endsWith(".json", true)) "source" else "binary"
+            update_interval = interval
+        }
+    }
+    return RouteCriteria(entries, remoteSets)
+}
+
 fun SingBoxOptions.Rule_DefaultOptions.makeSingBoxRule(list: List<String>, isIP: Boolean) {
+    if (rule_set == null) rule_set = mutableListOf()
     if (isIP) {
         ip_cidr = mutableListOf<String>()
-        rule_set = mutableListOf<String>()
     } else {
-        rule_set = mutableListOf<String>()
         domain = mutableListOf<String>()
         domain_suffix = mutableListOf<String>()
         domain_regex = mutableListOf<String>()

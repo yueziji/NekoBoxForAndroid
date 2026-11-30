@@ -1128,6 +1128,7 @@ public class SingBoxOptions {
         public String path;
 
         public String url;
+        public String update_interval;
 
     }
 
@@ -4000,6 +4001,7 @@ public class SingBoxOptions {
         public String pre_shared_key;
 
         public List<String> allowed_ips;
+        public Integer persistent_keepalive_interval;
 
         // Generate note: Base64 String
         public String reserved;

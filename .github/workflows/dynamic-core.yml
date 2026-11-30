@@ -42,7 +42,7 @@ jobs:
         run: |
           source buildScript/lib/core/get_source_env.sh
           commit=${REQUESTED_COMMIT:-$COMMIT_SING_BOX}
-          version=${REQUESTED_VERSION:-1.14.4}
+          version=${REQUESTED_VERSION:-$VERSION_SING_BOX}
           [[ "$commit" =~ ^[a-f0-9]{40}$ ]]
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           echo "commit=$commit" >> "$GITHUB_OUTPUT"

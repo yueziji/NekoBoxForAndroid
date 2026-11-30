@@ -23,6 +23,7 @@ import io.nekohasekai.sagernet.GroupType
 import io.nekohasekai.sagernet.Key
 import io.nekohasekai.sagernet.R
 import io.nekohasekai.sagernet.SagerNet
+import io.nekohasekai.sagernet.SubscriptionFilterMode
 import io.nekohasekai.sagernet.database.*
 import io.nekohasekai.sagernet.database.preference.OnPreferenceDataStoreChangeListener
 import io.nekohasekai.sagernet.ktx.Logs
@@ -61,6 +62,8 @@ class GroupSettingsActivity(
         DataStore.subscriptionUserAgent = subscription.customUserAgent
         DataStore.subscriptionAutoUpdate = subscription.autoUpdate
         DataStore.subscriptionAutoUpdateDelay = subscription.autoUpdateDelay
+        DataStore.subscriptionFilterMode = subscription.filterMode ?: SubscriptionFilterMode.DISABLED
+        DataStore.subscriptionFilterRegex = subscription.filterRegex.orEmpty()
     }
 
     fun ProxyGroup.serialize() {
@@ -82,6 +85,8 @@ class GroupSettingsActivity(
                 customUserAgent = DataStore.subscriptionUserAgent
                 autoUpdate = DataStore.subscriptionAutoUpdate
                 autoUpdateDelay = DataStore.subscriptionAutoUpdateDelay
+                filterMode = DataStore.subscriptionFilterMode
+                filterRegex = DataStore.subscriptionFilterRegex
             }
         }
     }
@@ -160,6 +165,22 @@ class GroupSettingsActivity(
         subscriptionAutoUpdate.setOnPreferenceChangeListener { _, newValue ->
             subscriptionAutoUpdateDelay.isEnabled = (newValue as Boolean)
             true
+        }
+        val filterMode = findPreference<SimpleMenuPreference>(Key.SUBSCRIPTION_FILTER_MODE)!!
+        val filterRegex = findPreference<EditTextPreference>(Key.SUBSCRIPTION_FILTER_REGEX)!!
+        filterRegex.isVisible = DataStore.subscriptionFilterMode != SubscriptionFilterMode.DISABLED
+        filterMode.setOnPreferenceChangeListener { _, value ->
+            filterRegex.isVisible = value.toString().toInt() != SubscriptionFilterMode.DISABLED
+            true
+        }
+        filterRegex.setOnPreferenceChangeListener { _, value ->
+            try {
+                value.toString().toRegex()
+                true
+            } catch (e: java.util.regex.PatternSyntaxException) {
+                Toast.makeText(requireContext(), e.description, Toast.LENGTH_LONG).show()
+                false
+            }
         }
     }
 

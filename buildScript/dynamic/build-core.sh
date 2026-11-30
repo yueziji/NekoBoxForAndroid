@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$PWD"
 source buildScript/lib/core/get_source_env.sh
 CORE_COMMIT=${CORE_COMMIT:-$COMMIT_SING_BOX}
-CORE_VERSION=${CORE_VERSION:-1.14.4-dynamic.1}
+CORE_VERSION=${CORE_VERSION:-$VERSION_SING_BOX-dynamic.1}
 [[ "$CORE_COMMIT" =~ ^[a-f0-9]{40}$ ]]
 [[ "$CORE_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-dynamic\.1$ ]]
 test ! -e ../sing-box

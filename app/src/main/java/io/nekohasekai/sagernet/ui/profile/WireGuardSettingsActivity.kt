@@ -24,6 +24,9 @@ class WireGuardSettingsActivity : ProfileSettingsActivity<WireGuardBean>() {
     private val peerPreSharedKey = pbm.add(PreferenceBinding(Type.Text, "peerPreSharedKey"))
     private val mtu = pbm.add(PreferenceBinding(Type.TextToInt, "mtu"))
     private val reserved = pbm.add(PreferenceBinding(Type.Text, "reserved"))
+    private val allowedIPs = pbm.add(PreferenceBinding(Type.Text, "allowedIPs"))
+    private val keepalive = pbm.add(PreferenceBinding(Type.TextToInt, "persistentKeepalive"))
+    private val additionalPeers = pbm.add(PreferenceBinding(Type.Text, "additionalPeersJson"))
 
     override fun WireGuardBean.init() {
         pbm.writeToCacheAll(this)
@@ -44,6 +47,7 @@ class WireGuardSettingsActivity : ProfileSettingsActivity<WireGuardBean>() {
             .setOnBindEditTextListener(EditTextPreferenceModifiers.Port)
         (privateKey.preference as EditTextPreference).summaryProvider = PasswordSummaryProvider
         (mtu.preference as EditTextPreference).setOnBindEditTextListener(EditTextPreferenceModifiers.Number)
+        (keepalive.preference as EditTextPreference).setOnBindEditTextListener(EditTextPreferenceModifiers.Number)
     }
 
 }

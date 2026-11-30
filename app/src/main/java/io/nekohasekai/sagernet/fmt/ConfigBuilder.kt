@@ -5,6 +5,7 @@ import io.nekohasekai.sagernet.*
 import io.nekohasekai.sagernet.bg.VpnService
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.database.ProxyEntity
+import io.nekohasekai.sagernet.database.RuleEntity
 import io.nekohasekai.sagernet.database.ProxyEntity.Companion.TYPE_CONFIG
 import io.nekohasekai.sagernet.database.SagerDatabase
 import io.nekohasekai.sagernet.fmt.ConfigBuildResult.IndexEntity
@@ -57,6 +58,19 @@ class ConfigBuildResult(
     val selectorGroupId: Long,
 ) {
     data class IndexEntity(var chain: LinkedHashMap<Int, ProxyEntity>)
+}
+
+internal fun RuleEntity.dnsMatch(domains: RouteCriteria, uids: List<Int>): DNSRule_DefaultOptions {
+    val match = DNSRule_DefaultOptions()
+    if (domains.entries.isNotEmpty()) match.makeSingBoxRule(domains.entries)
+    if (domains.remoteSets.isNotEmpty()) {
+        match.rule_set = (match.rule_set.orEmpty() + domains.remoteSets.map { it.tag }).distinct()
+    }
+    // Only an app-only route may become a UID-only DNS rule.
+    val appOnly = this.domains.isBlank() && ip.isBlank() && port.isBlank() && sourcePort.isBlank() &&
+        source.isBlank() && network.isBlank() && protocol.isBlank() && config.isBlank()
+    if (uids.isNotEmpty() && (appOnly || !match.checkEmpty())) match.user_id = uids
+    return match
 }
 
 fun buildConfig(
@@ -512,22 +526,20 @@ fun buildConfig(
                 }
                 PackageCache[it]?.takeIf { uid -> uid >= 1000 }
             }.toHashSet().filterNotNull()
-            val ruleSets = mutableListOf<RuleSet>()
+            val domains = parseRouteCriteria(rule.domains, DataStore.rulesUpdateInterval)
+            val ips = parseRouteCriteria(rule.ip, DataStore.rulesUpdateInterval)
+            val ruleSets = (domains.remoteSets + ips.remoteSets).toMutableList()
 
             val ruleObj = Rule_DefaultOptions().apply {
                 if (uidList.isNotEmpty()) {
                     PackageCache.awaitLoadSync()
                     user_id = uidList
                 }
-                var domainList: List<String>? = null
-                if (rule.domains.isNotBlank()) {
-                    domainList = rule.domains.listByLineOrComma()
-                    makeSingBoxRule(domainList, false)
+                if (domains.entries.isNotEmpty()) makeSingBoxRule(domains.entries, false)
+                if (ips.entries.isNotEmpty()) makeSingBoxRule(ips.entries, true)
+                if (ruleSets.isNotEmpty()) {
+                    rule_set = (rule_set.orEmpty() + ruleSets.map { it.tag }).distinct()
                 }
-                if (rule.ip.isNotBlank()) {
-                    makeSingBoxRule(rule.ip.listByLineOrComma(), true)
-                }
-
                 if (rule_set != null) generateRuleSet(rule_set, ruleSets)
 
                 if (rule.port.isNotBlank()) {
@@ -562,30 +574,23 @@ fun buildConfig(
                     protocol = rule.protocol.listByLineOrComma()
                 }
 
-                fun makeDnsRuleObj(): DNSRule_DefaultOptions {
-                    return DNSRule_DefaultOptions().apply {
-                        if (uidList.isNotEmpty()) user_id = uidList
-                        domainList?.let { makeSingBoxRule(it) }
-                    }
-                }
-
                 when (rule.outbound) {
                     -1L -> {
-                        userDNSRuleList += makeDnsRuleObj().apply { server = "dns-direct" }
+                        userDNSRuleList += rule.dnsMatch(domains, uidList).apply { server = "dns-direct" }
                     }
 
                     0L -> {
-                        if (useFakeDns) userDNSRuleList += makeDnsRuleObj().apply {
+                        if (useFakeDns) userDNSRuleList += rule.dnsMatch(domains, uidList).apply {
                             server = "dns-fake"
                             inbound = listOf("tun-in")
                         }
-                        userDNSRuleList += makeDnsRuleObj().apply {
+                        userDNSRuleList += rule.dnsMatch(domains, uidList).apply {
                             server = "dns-remote"
                         }
                     }
 
                     -2L -> {
-                        userDNSRuleList += makeDnsRuleObj().apply {
+                        userDNSRuleList += rule.dnsMatch(domains, uidList).apply {
                             action = "predefined"
                             rcode = "NOERROR"
                         }
@@ -624,6 +629,13 @@ fun buildConfig(
         // 对 rule_set tag 去重
         if (route.rule_set != null) {
             route.rule_set = route.rule_set.distinctBy { it.tag }
+            if (!forTest && route.rule_set.any { it.type == "remote" }) {
+                if (experimental == null) experimental = ExperimentalOptions()
+                experimental.cache_file = CacheFile().apply {
+                    enabled = true
+                    if (!forExport) path = SagerNet.application.cacheDir.resolve("remote-rule-sets.db").absolutePath
+                }
+            }
         }
 
         for (freedom in arrayOf(TAG_DIRECT, TAG_BYPASS)) outbounds.add(Outbound().apply {

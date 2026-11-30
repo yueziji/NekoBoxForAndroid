@@ -459,36 +459,17 @@ class ConfigurationFragment @JvmOverloads constructor(
 
             R.id.action_clear_traffic_statistics -> {
                 runOnDefaultDispatcher {
-                    val profiles = SagerDatabase.proxyDao.getByGroup(DataStore.currentGroupId())
-                    val toClear = mutableListOf<ProxyEntity>()
-                    if (profiles.isNotEmpty()) for (profile in profiles) {
-                        if (profile.tx != 0L || profile.rx != 0L) {
-                            profile.tx = 0
-                            profile.rx = 0
-                            toClear.add(profile)
-                        }
-                    }
-                    if (toClear.isNotEmpty()) {
-                        ProfileManager.updateProfile(toClear)
-                    }
+                    val groupId = DataStore.currentGroupId()
+                    SagerDatabase.proxyDao.clearTraffic(groupId)
+                    GroupManager.postReload(groupId)
                 }
             }
 
             R.id.action_connection_test_clear_results -> {
                 runOnDefaultDispatcher {
-                    val profiles = SagerDatabase.proxyDao.getByGroup(DataStore.currentGroupId())
-                    val toClear = mutableListOf<ProxyEntity>()
-                    if (profiles.isNotEmpty()) for (profile in profiles) {
-                        if (profile.status != 0) {
-                            profile.status = 0
-                            profile.ping = 0
-                            profile.error = null
-                            toClear.add(profile)
-                        }
-                    }
-                    if (toClear.isNotEmpty()) {
-                        ProfileManager.updateProfile(toClear)
-                    }
+                    val groupId = DataStore.currentGroupId()
+                    SagerDatabase.proxyDao.clearTestResults(groupId)
+                    GroupManager.postReload(groupId)
                 }
             }
 
@@ -812,7 +793,7 @@ class ConfigurationFragment @JvmOverloads constructor(
                 testJobs.forEach { it.cancel() }
                 test.results.forEach {
                     try {
-                        ProfileManager.updateProfile(it)
+                        SagerDatabase.proxyDao.updateTestResult(it.id, it.status, it.ping, it.error)
                     } catch (e: Exception) {
                         Logs.w(e)
                     }
@@ -881,7 +862,7 @@ class ConfigurationFragment @JvmOverloads constructor(
                 testJobs.forEach { it.cancel() }
                 test.results.forEach {
                     try {
-                        ProfileManager.updateProfile(it)
+                        SagerDatabase.proxyDao.updateTestResult(it.id, it.status, it.ping, it.error)
                     } catch (e: Exception) {
                         Logs.w(e)
                     }

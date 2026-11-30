@@ -111,6 +111,12 @@ class RouteSettingsActivity(
         rootKey: String?,
     ) {
         addPreferencesFromResource(R.xml.route_preferences)
+        for (key in listOf(Key.ROUTE_DOMAIN, Key.ROUTE_IP)) {
+            findPreference<EditTextPreference>(key)!!.setOnBindEditTextListener { field ->
+                field.setSingleLine(false)
+                field.setHint(R.string.route_rule_set_hint)
+            }
+        }
 
         editConfigPreference = findPreference(Key.SERVER_CONFIG)!!
     }

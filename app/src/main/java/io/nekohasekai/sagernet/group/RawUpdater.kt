@@ -2,6 +2,7 @@ package io.nekohasekai.sagernet.group
 
 import android.annotation.SuppressLint
 import io.nekohasekai.sagernet.R
+import io.nekohasekai.sagernet.SubscriptionFilterMode
 import io.nekohasekai.sagernet.database.*
 import io.nekohasekai.sagernet.fmt.AbstractBean
 import io.nekohasekai.sagernet.fmt.http.HttpBean
@@ -18,6 +19,7 @@ import io.nekohasekai.sagernet.fmt.v2ray.VMessBean
 import io.nekohasekai.sagernet.fmt.v2ray.isTLS
 import io.nekohasekai.sagernet.fmt.v2ray.setTLS
 import io.nekohasekai.sagernet.fmt.wireguard.WireGuardBean
+import io.nekohasekai.sagernet.fmt.wireguard.parseClashWireGuard
 import io.nekohasekai.sagernet.ktx.*
 import libcore.Libcore
 import moe.matsuri.nb4a.Protocols
@@ -86,6 +88,15 @@ object RawUpdater : GroupUpdater() {
                 }
             }
         }
+
+        val pattern = subscription.filterRegex.orEmpty()
+        val filterMode = subscription.filterMode
+        if (pattern.isNotBlank() && (filterMode == SubscriptionFilterMode.INCLUDE || filterMode == SubscriptionFilterMode.EXCLUDE)) {
+            val regex = pattern.toRegex()
+            val include = filterMode == SubscriptionFilterMode.INCLUDE
+            proxies = proxies.filter { regex.containsMatchIn(it.displayName()) == include }
+        }
+        if (proxies.isEmpty()) error(app.getString(R.string.no_proxies_found))
 
         val proxiesMap = LinkedHashMap<String, AbstractBean>()
         for (proxy in proxies) {
@@ -246,6 +257,8 @@ object RawUpdater : GroupUpdater() {
                     // Note: YAML numbers parsed as "Long"
 
                     when (proxy["type"] as String) {
+                        "wireguard" -> proxies.add(parseClashWireGuard(proxy))
+
                         "socks5" -> {
                             proxies.add(SOCKSBean().apply {
                                 serverAddress = proxy["server"] as String

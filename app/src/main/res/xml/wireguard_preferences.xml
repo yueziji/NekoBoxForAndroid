@@ -48,6 +48,17 @@
             app:key="reserved"
             app:title="Reserved"
             app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:key="allowedIPs"
+            app:title="@string/wireguard_allowed_ips"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:key="persistentKeepalive"
+            app:title="@string/wireguard_keepalive"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            app:key="additionalPeersJson"
+            app:title="@string/wireguard_additional_peers" />
     </PreferenceCategory>
 
 </PreferenceScreen>

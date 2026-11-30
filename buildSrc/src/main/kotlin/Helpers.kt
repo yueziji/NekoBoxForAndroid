@@ -122,11 +122,12 @@ fun Project.setupApp() {
     val pkgName = "io.github.yueziji.nekobox.dynamic"
     val verName = requireMetadata().getProperty("VERSION_NAME")
     val verCode = (requireMetadata().getProperty("VERSION_CODE").toInt()) * 5
+    val revision = requireMetadata().getProperty("DYNAMIC_REVISION").toInt()
     android.apply {
         defaultConfig {
             applicationId = pkgName
-            versionCode = verCode
-            versionName = "$verName-dynamic.1"
+            versionCode = verCode + revision - 1
+            versionName = "$verName-dynamic.$revision"
             resValue("string", "dynamic_app_name", "NekoBox Dynamic")
             buildConfigField("String", "PRE_VERSION_NAME", "\"\"")
         }
