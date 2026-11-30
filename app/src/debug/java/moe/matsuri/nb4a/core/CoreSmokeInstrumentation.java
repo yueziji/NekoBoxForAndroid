@@ -61,10 +61,13 @@ public class CoreSmokeInstrumentation extends Instrumentation {
                     }
                     break;
                 case "stage":
+                case "download":
                     try (InputStream input = new FileInputStream(new File(getTargetContext().getFilesDir(), "core-test.zip"))) {
-                        report.putString("version", CoreLoader.install(input));
+                        report.putString("version", action.equals("download")
+                                ? CoreLoader.stageDownload(input) : CoreLoader.install(input));
                     }
                     break;
+                case "applyDownload": CoreLoader.applyDownloaded(); break;
                 case "builtin": CoreLoader.useBuiltin(); break;
                 case "interrupt":
                     // Reproduce the persisted state left by a process dying during native initialization.

@@ -45,7 +45,10 @@ probe ui
 probe stage
 probe interrupt
 probe probe 内置
-probe stage
+probe download
+probe probe 内置
+[[ "$result" == *"（内置）"* && "$result" == *"已下载 $CORE_VERSION"* ]]
+probe applyDownload
 probe probe 动态
 probe config 动态
 probe ui 动态

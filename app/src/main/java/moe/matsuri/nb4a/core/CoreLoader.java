@@ -119,6 +119,14 @@ public final class CoreLoader {
     }
 
     public static String install(InputStream source) throws Exception {
+        return saveBundle(source, false);
+    }
+
+    public static String stageDownload(InputStream source) throws Exception {
+        return saveBundle(source, true);
+    }
+
+    private static String saveBundle(InputStream source, boolean downloadOnly) throws Exception {
         String id = UUID.randomUUID().toString();
         File directory = folder(id);
         if (!directory.mkdir()) throw new IOException("无法创建内核版本目录");
@@ -147,28 +155,48 @@ public final class CoreLoader {
         if (!library.setReadOnly() || !archive.setReadOnly()) throw new IOException("无法保护内核文件");
         if (!bundle.sha256.equals(CoreBundle.hash(library))) throw new SecurityException("内核落盘校验失败");
         state(s -> {
-            // Multiple downloads before restarting must not make an untested package the fallback.
-            s.addProperty("previous", loadedId);
-            s.addProperty("selected", id);
-            s.addProperty("pending_main", "");
-            s.addProperty("pending_bg", "");
-            s.addProperty("notice", "已安装 " + bundle.version + "，重启后生效。");
+            if (downloadOnly) {
+                s.addProperty("downloaded", id);
+                s.addProperty("downloadedVersion", bundle.version);
+            } else {
+                select(s, id);
+                s.addProperty("notice", "已安装 " + bundle.version + "，重启后生效。");
+            }
         });
         return bundle.version;
     }
 
+    private static void select(JsonObject s, String id) {
+        // Keep the running version as the fallback even after several updates.
+        s.addProperty("previous", id.isEmpty() ? "" : loadedId);
+        s.addProperty("selected", id);
+        s.addProperty("pending_main", "");
+        s.addProperty("pending_bg", "");
+        s.remove("downloaded");
+        s.remove("downloadedVersion");
+    }
+
+    public static void applyDownloaded() throws Exception {
+        state(s -> {
+            String id = value(s, "downloaded");
+            if (id.isEmpty()) return;
+            String version = value(s, "downloadedVersion");
+            select(s, id);
+            s.addProperty("notice", "已安装 " + version + "，重启后生效。");
+        });
+    }
+
     public static void useBuiltin() throws Exception {
         state(s -> {
-            s.addProperty("selected", "");
-            s.addProperty("previous", "");
-            s.addProperty("pending_main", "");
-            s.addProperty("pending_bg", "");
+            select(s, "");
             s.addProperty("notice", "已选择内置内核，重启后生效。");
         });
     }
 
     public static String status() throws Exception {
         JsonObject s = state(null);
-        return "当前进程：" + loadedVersion + "\n架构：" + abi() + "\n" + value(s, "notice");
+        String downloaded = value(s, "downloadedVersion");
+        return "当前进程：" + loadedVersion + "\n架构：" + abi() + "\n" + value(s, "notice")
+                + (downloaded.isEmpty() ? "" : "\n已下载 " + downloaded + "，点击“重启并应用”生效。");
     }
 }

@@ -12,6 +12,7 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.nekohasekai.sagernet.database.DataStore
 import io.nekohasekai.sagernet.bg.BaseService
+import io.nekohasekai.sagernet.fmt.LOCALHOST
 import io.nekohasekai.sagernet.ui.ThemedActivity
 import io.nekohasekai.sagernet.ktx.triggerFullRestart
 import kotlinx.coroutines.Dispatchers
@@ -20,21 +21,19 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
+import java.net.InetSocketAddress
+import java.net.Proxy
 import java.util.concurrent.TimeUnit
 
 class CoreUpdateActivity : ThemedActivity() {
     private lateinit var status: TextView
     private val buttons = mutableListOf<Button>()
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(20, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS)
-        .callTimeout(5, TimeUnit.MINUTES).build()
     private val pick = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) perform {
+        if (uri != null) perform(requiresDisconnect = true) {
             contentResolver.openInputStream(uri).use { input ->
                 requireNotNull(input) { "无法打开内核包" }
                 CoreLoader.install(input)
             }
-            "内核包已校验并安装。点击“重启并应用”生效。"
         }
     }
 
@@ -50,21 +49,26 @@ class CoreUpdateActivity : ThemedActivity() {
         column.addView(TextView(this).apply { text = "NekoBox 动态内核"; textSize = 24f })
         column.addView(status)
         column.addView(TextView(this).apply {
-            text = "\n更新源：yueziji/NekoBoxForAndroid Releases\n仅接受签名可信且接口兼容的内核包。切换需要重启 App，会中断当前连接。\n"
+            text = "\n更新源：yueziji/NekoBoxForAndroid Releases\n仅接受签名可信且兼容的内核包。下载无需断开代理，重启应用时会断开。\n"
         })
         fun button(label: String, action: () -> Unit) {
             val b = Button(this).apply { text = label; setOnClickListener { action() } }
             buttons.add(b)
             column.addView(b)
         }
-        button("检查并下载内核更新") { perform { download(); "内核包已校验并安装。重启后生效。" } }
+        button("检查并下载内核更新") { perform { download() } }
         button("导入本地内核包") { pick.launch(arrayOf("application/zip", "application/octet-stream")) }
-        button("恢复内置内核") { perform { CoreLoader.useBuiltin(); "已选择内置内核。重启后生效。" } }
+        button("恢复内置内核") { perform(requiresDisconnect = true) { CoreLoader.useBuiltin() } }
         button("重启并应用") {
             MaterialAlertDialogBuilder(this).setTitle("重启并应用内核？")
                 .setMessage("当前代理连接将断开，App 重启后请重新连接。")
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(android.R.string.ok) { _, _ -> triggerFullRestart(this) }.show()
+                .setPositiveButton(android.R.string.ok) { _, _ ->
+                    perform {
+                        CoreLoader.applyDownloaded()
+                        triggerFullRestart(this)
+                    }
+                }.show()
         }
         button("返回") { finish() }
         val scroll = ScrollView(this).apply { addView(column) }
@@ -81,9 +85,8 @@ class CoreUpdateActivity : ThemedActivity() {
         status.text = runCatching { CoreLoader.status() }.getOrElse { "无法读取内核状态" } + "\n" + message
     }
 
-    private fun perform(action: () -> String) {
-        // Staging while an old background process is being restarted could mix generations.
-        if (DataStore.serviceState.started || DataStore.serviceState == BaseService.State.Stopping) {
+    private fun perform(requiresDisconnect: Boolean = false, action: () -> Unit) {
+        if (requiresDisconnect && (DataStore.serviceState.started || DataStore.serviceState == BaseService.State.Stopping)) {
             refresh("请先断开代理，再安装或切换内核。")
             return
         }
@@ -92,11 +95,19 @@ class CoreUpdateActivity : ThemedActivity() {
         lifecycleScope.launch {
             val result = withContext(Dispatchers.IO) { runCatching(action) }
             buttons.forEach { it.isEnabled = true }
-            refresh(result.getOrElse { it.message ?: "内核更新失败，当前内核保持不变" })
+            refresh(result.exceptionOrNull()?.let { it.message ?: "内核更新失败" }.orEmpty())
         }
     }
 
     private fun download() {
+        val client = OkHttpClient.Builder()
+            .connectTimeout(20, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS)
+            .callTimeout(5, TimeUnit.MINUTES)
+            .apply {
+                if (DataStore.serviceState.started) {
+                    proxy(Proxy(Proxy.Type.HTTP, InetSocketAddress(LOCALHOST, DataStore.mixedPort)))
+                }
+            }.build()
         val request = Request.Builder()
             .url("https://api.github.com/repos/yueziji/NekoBoxForAndroid/releases?per_page=30")
             .header("Accept", "application/vnd.github+json").build()
@@ -117,7 +128,7 @@ class CoreUpdateActivity : ThemedActivity() {
                 require(url.startsWith("https://github.com/yueziji/NekoBoxForAndroid/releases/download/")) { "内核下载来源无效" }
                 client.newCall(Request.Builder().url(url).build()).execute().use { response ->
                     check(response.isSuccessful) { "内核下载失败（HTTP ${response.code}）" }
-                    CoreLoader.install(requireNotNull(response.body) { "内核下载返回空响应" }.byteStream())
+                    CoreLoader.stageDownload(requireNotNull(response.body) { "内核下载返回空响应" }.byteStream())
                 }
                 return
             }
