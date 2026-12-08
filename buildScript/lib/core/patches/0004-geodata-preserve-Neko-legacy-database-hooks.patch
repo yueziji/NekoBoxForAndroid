@@ -34,7 +34,7 @@ index 9d5d21e83..4656d25c1 100644
  	"github.com/sagernet/sing-box/option"
  	"github.com/sagernet/sing/common"
  	E "github.com/sagernet/sing/common/exceptions"
-@@ -54,6 +55,28 @@ func NewLocalRuleSet(ctx context.Context, logger logger.Logger, tag string, opti
+@@ -54,5 +55,27 @@ func NewLocalRuleSet(ctx context.Context, logger logger.Logger, tag string, opti
  			return nil, err
  		}
  	} else {
@@ -62,4 +62,3 @@ index 9d5d21e83..4656d25c1 100644
 +		}
  		filePath := filemanager.BasePath(ctx, strings.ReplaceAll(options.LocalOptions.Path, C.RuleSetTagPlaceholder, tag))
  		filePath, _ = filepath.Abs(filePath)
- 		err := ruleSet.reloadFile(filePath)
